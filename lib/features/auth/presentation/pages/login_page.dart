@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/config/supabase_config.dart';
 import '../../../../core/widgets/app_logo.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../providers.dart';
@@ -37,6 +38,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     }
     setState(() => _loading = true);
     try {
+      if (SupabaseConfig.devBypassAuth) {
+        if (!mounted) return;
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => OtpPage(phone: _normalizedPhone)),
+        );
+        return;
+      }
       await ref.read(authRepositoryProvider).sendOtp(_normalizedPhone);
       if (!mounted) return;
       Navigator.of(context).push(

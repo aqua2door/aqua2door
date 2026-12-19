@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/widgets/primary_button.dart';
+import '../../../../core/config/dev_auth_state.dart';
+import '../../../../core/config/supabase_config.dart';
 import '../providers.dart';
 
 class OtpPage extends ConsumerStatefulWidget {
@@ -32,6 +34,15 @@ class _OtpPageState extends ConsumerState<OtpPage> {
     }
     setState(() => _loading = true);
     try {
+      if (SupabaseConfig.devBypassAuth) {
+        if (_otp.text.trim() != '123456') {
+          throw Exception('Invalid development OTP.');
+        }
+        DevAuthState.authenticated.value = true;
+        if (!mounted) return;
+        Navigator.of(context).popUntil((route) => route.isFirst);
+        return;
+      }
       await ref.read(authRepositoryProvider).verifyOtp(
             phone: widget.phone,
             otp: _otp.text.trim(),
@@ -40,9 +51,10 @@ class _OtpPageState extends ConsumerState<OtpPage> {
       Navigator.of(context).popUntil((route) => route.isFirst);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Invalid or expired OTP.')),
-      );
+      final message = SupabaseConfig.devBypassAuth
+          ? 'Invalid development OTP. Use 123456.'
+          : 'Invalid or expired OTP.';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
