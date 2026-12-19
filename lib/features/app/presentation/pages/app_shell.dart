@@ -80,6 +80,20 @@ class _CustomerHomePageState extends ConsumerState<CustomerHomePage> {
       appBar: AppBar(
         title: const Text('TankerGo'),
         actions: [
+          PopupMenuButton<String>(
+            tooltip: 'Switch app',
+            onSelected: (value) {
+              if (value == 'admin') {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const AdminControlPage()),
+                );
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'customer', child: Text('Customer app')),
+              PopupMenuItem(value: 'admin', child: Text('Super Admin')),
+            ],
+          ),
           IconButton(
             tooltip: 'Sign out',
             onPressed: () => _signOut(auth),
@@ -765,6 +779,336 @@ class _DeliveredPageState extends State<DeliveredPage> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class AdminControlPage extends StatefulWidget {
+  const AdminControlPage({super.key});
+
+  @override
+  State<AdminControlPage> createState() => _AdminControlPageState();
+}
+
+class _AdminControlPageState extends State<AdminControlPage>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabs;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabs = TabController(length: 3, vsync: this);
+  }
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('TankerGo Super Admin'),
+        bottom: TabBar(
+          controller: _tabs,
+          isScrollable: true,
+          tabs: const [
+            Tab(text: 'Overview & KYC'),
+            Tab(text: 'Customers'),
+            Tab(text: 'Vendors & Fleet'),
+          ],
+        ),
+      ),
+      body: TabBarView(
+        controller: _tabs,
+        children: const [
+          _AdminOverviewPage(),
+          _AdminCustomersPage(),
+          _AdminVendorsPage(),
+        ],
+      ),
+    );
+  }
+}
+
+class _AdminOverviewPage extends StatefulWidget {
+  const _AdminOverviewPage();
+
+  @override
+  State<_AdminOverviewPage> createState() => _AdminOverviewPageState();
+}
+
+class _AdminOverviewPageState extends State<_AdminOverviewPage> {
+  final _pending = [
+    ('Suresh Patil • Shree Ganesh Water Supply',
+        'Aadhaar + HMV DL + MH 12 AB 4521'),
+    ('Balaji Heritage Society',
+        'GSTIN: 27AABCB1234F1Z5 • Lohegaon Gate No. 2'),
+  ];
+
+  void _resolve(int index, bool approved) {
+    setState(() => _pending.removeAt(index));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(approved ? 'Approved & activated' : 'Rejected')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: const [
+            _MetricCard('Today’s orders', '48', '42 delivered • 6 en route'),
+            _MetricCard('Active subscriptions', '19', 'Housing societies'),
+            _MetricCard('Pending KYC', '4', 'Awaiting verification'),
+            _MetricCard('Escrow balance', '₹1,84,500', '100% protected'),
+          ],
+        ),
+        const SizedBox(height: 20),
+        const Text('KYC verification queue',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 8),
+        for (var i = 0; i < _pending.length; i++)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(_pending[i].$1,
+                      style: const TextStyle(fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 4),
+                  Text(_pending[i].$2,
+                      style: const TextStyle(fontSize: 12)),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      OutlinedButton(
+                        onPressed: () => _resolve(i, false),
+                        child: const Text('Reject'),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton(
+                        onPressed: () => _resolve(i, true),
+                        child: const Text('Approve'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _MetricCard extends StatelessWidget {
+  const _MetricCard(this.title, this.value, this.subtitle);
+
+  final String title;
+  final String value;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 180,
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title),
+              const SizedBox(height: 6),
+              Text(value,
+                  style: const TextStyle(
+                      fontSize: 22, fontWeight: FontWeight.w800)),
+              Text(subtitle,
+                  style: const TextStyle(fontSize: 11, color: Colors.grey)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AdminCustomersPage extends StatefulWidget {
+  const _AdminCustomersPage();
+
+  @override
+  State<_AdminCustomersPage> createState() => _AdminCustomersPageState();
+}
+
+class _AdminCustomersPageState extends State<_AdminCustomersPage> {
+  int _selected = 0;
+  String _status = 'Active';
+  int _credits = 66;
+
+  final _customers = const [
+    ('Balaji Heritage Society', 'Sec: Rajesh Sharma • +91 98220 44556',
+        '6 Tankers/Day'),
+    ('Rajesh Sharma (Individual)', 'Home Owner • +91 98765 11220',
+        'On-Demand Instant'),
+    ('Sunder Villa Society', 'Sec: Amit Kulkarni • +91 97660 88990',
+        '4 Tankers/Day'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final customer = _customers[_selected];
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 260,
+          child: ListView(
+            padding: const EdgeInsets.all(12),
+            children: [
+              for (var i = 0; i < _customers.length; i++)
+                Card(
+                  color: i == _selected ? Colors.blue.shade50 : null,
+                  child: ListTile(
+                    title: Text(_customers[i].$1),
+                    subtitle: Text(_customers[i].$3),
+                    onTap: () => setState(() => _selected = i),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text(customer.$1,
+                  style: const TextStyle(
+                      fontSize: 20, fontWeight: FontWeight.w800)),
+              Text(customer.$2),
+              const SizedBox(height: 12),
+              Text('Status: $_status'),
+              Text('Plan: ${customer.$3}'),
+              Text('Credits: $_credits Tankers'),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton(
+                    onPressed: () => setState(() => _status = 'Paused'),
+                    child: const Text('Pause plan'),
+                  ),
+                  FilledButton(
+                    onPressed: () => setState(() => _credits += 6),
+                    child: const Text('Extend 6 tankers'),
+                  ),
+                  FilledButton(
+                    onPressed: () => setState(() => _status = 'Suspended'),
+                    child: const Text('Suspend account'),
+                  ),
+                  FilledButton(
+                    onPressed: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Instant refund issued')),
+                      );
+                    },
+                    child: const Text('Issue refund'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AdminVendorsPage extends StatefulWidget {
+  const _AdminVendorsPage();
+
+  @override
+  State<_AdminVendorsPage> createState() => _AdminVendorsPageState();
+}
+
+class _AdminVendorsPageState extends State<_AdminVendorsPage> {
+  int _selected = 0;
+  int _commission = 12;
+  bool _online = true;
+  int _payout = 18450;
+
+  final _vendors = const [
+    ('Shree Ganesh Water Supply', 'Suresh Patil • 3 Tankers'),
+    ('Om Sai Water Suppliers', 'Ram • 2 Tankers'),
+    ('Pawar Tanker Services', 'Lohegaon • 1 Tanker'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final vendor = _vendors[_selected];
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 260,
+          child: ListView(
+            padding: const EdgeInsets.all(12),
+            children: [
+              for (var i = 0; i < _vendors.length; i++)
+                Card(
+                  color: i == _selected ? Colors.blue.shade50 : null,
+                  child: ListTile(
+                    title: Text(_vendors[i].$1),
+                    subtitle: Text(_vendors[i].$2),
+                    onTap: () => setState(() => _selected = i),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text(vendor.$1,
+                  style: const TextStyle(
+                      fontSize: 20, fontWeight: FontWeight.w800)),
+              Text(vendor.$2),
+              const SizedBox(height: 16),
+              Text('Commission: $_commission%'),
+              Text('Pending payout: ₹$_payout'),
+              Text('Status: ${_online ? 'Online' : 'Offline'}'),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  FilledButton(
+                    onPressed: () => setState(() => _commission = 15),
+                    child: const Text('Set 15% commission'),
+                  ),
+                  FilledButton(
+                    onPressed: () => setState(() => _payout = 0),
+                    child: const Text('Release payout'),
+                  ),
+                  OutlinedButton(
+                    onPressed: () => setState(() => _online = !_online),
+                    child: const Text('Toggle online'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
