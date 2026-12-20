@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/config/dev_auth_state.dart';
 import '../../../../core/config/supabase_config.dart';
-import '../../../auth/domain/auth_repository.dart';
 import '../../../auth/presentation/pages/login_page.dart';
 import '../../../auth/presentation/providers.dart';
 import 'splash_page.dart';
@@ -57,50 +57,13 @@ class CustomerHomePage extends ConsumerStatefulWidget {
 class _CustomerHomePageState extends ConsumerState<CustomerHomePage> {
   bool _profileComplete = false;
 
-  Future<void> _signOut(AuthRepository auth) async {
-    if (SupabaseConfig.devBypassAuth) {
-      DevAuthState.reset();
-    }
-    await auth.signOut();
-    if (!mounted) return;
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const LoginPage()),
-      (_) => false,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final auth = ref.watch(authRepositoryProvider);
     final phone = SupabaseConfig.devBypassAuth
         ? null
         : ref.watch(supabaseClientProvider).auth.currentUser?.phone;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('TankerGo'),
-        actions: [
-          PopupMenuButton<String>(
-            tooltip: 'Switch app',
-            onSelected: (value) {
-              if (value == 'admin') {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const AdminControlPage()),
-                );
-              }
-            },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'customer', child: Text('Customer app')),
-              PopupMenuItem(value: 'admin', child: Text('Super Admin')),
-            ],
-          ),
-          IconButton(
-            tooltip: 'Sign out',
-            onPressed: () => _signOut(auth),
-            icon: const Icon(Icons.logout),
-          ),
-        ],
-      ),
       body: _profileComplete
           ? _CustomerBookingPage(phone: phone)
           : _ProfileAddressPage(
@@ -120,60 +83,123 @@ class _ProfileAddressPage extends StatefulWidget {
 }
 
 class _ProfileAddressPageState extends State<_ProfileAddressPage> {
-  final _name = TextEditingController();
-  final _address = TextEditingController(text: 'Balaji Heritage, Lohegaon');
-  final _pincode = TextEditingController(text: '411047');
+  final _name = TextEditingController(text: 'Prem Wadkar');
+  final _address =
+      TextEditingController(text: 'Balaji Heritage, A-Wing, Lohegaon');
+  final _gst = TextEditingController(text: '27AABCB1234F1Z5');
+  String _deliveryType = 'Society';
 
   @override
   void dispose() {
     _name.dispose();
     _address.dispose();
-    _pincode.dispose();
+    _gst.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.all(20),
+      child: Column(
         children: [
-          const Text(
-            'Complete your profile',
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            color: Colors.white,
+            child: const Text(
+              '📍 Balaji Heritage, Lohegaon\nPune, Maharashtra 411047',
+              style: TextStyle(fontWeight: FontWeight.w800),
+            ),
           ),
-          const SizedBox(height: 8),
-          const Text('Add your delivery details to continue'),
-          const SizedBox(height: 24),
-          TextField(
-            controller: _name,
-            decoration: const InputDecoration(labelText: 'Full name'),
+          Container(
+            height: 110,
+            color: const Color(0xFFE0F2FE),
+            alignment: Alignment.center,
+            child: Container(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFF0F172A),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Text(
+                '● Deliver Water Here (TankerGo Drop Pin)',
+                style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12),
+              ),
+            ),
           ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _address,
-            decoration: const InputDecoration(labelText: 'Delivery address'),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _pincode,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Pincode'),
-          ),
-          const SizedBox(height: 20),
-          FilledButton(
-            onPressed: () {
-              if (_name.text.trim().isEmpty ||
-                  _address.text.trim().isEmpty ||
-                  _pincode.text.trim().isEmpty) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Please complete all fields')),
-                );
-                return;
-              }
-              widget.onComplete();
-            },
-            child: const Text('Save and continue'),
+          Expanded(
+            child: Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius:
+                    BorderRadius.vertical(top: Radius.circular(24)),
+              ),
+              child: ListView(
+                padding: const EdgeInsets.all(18),
+                children: [
+                  const Text('Complete Your Profile',
+                      style: TextStyle(
+                          fontSize: 18, fontWeight: FontWeight.w900)),
+                  const Text(
+                      'One-time setup for fast, hassle-free tanker delivery',
+                      style: TextStyle(fontSize: 11, color: Colors.grey)),
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: _name,
+                    decoration:
+                        const InputDecoration(labelText: 'Full Name'),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text('Delivery Type',
+                      style: TextStyle(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 8),
+                  SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment(
+                          value: 'Society', label: Text('Housing Society')),
+                      ButtonSegment(
+                          value: 'Home', label: Text('Individual Home')),
+                      ButtonSegment(
+                          value: 'Site', label: Text('Commercial / Site')),
+                    ],
+                    selected: {_deliveryType},
+                    onSelectionChanged: (values) =>
+                        setState(() => _deliveryType = values.first),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _address,
+                    decoration: const InputDecoration(
+                        labelText: 'Building / Society Name & Wing'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _gst,
+                    decoration: const InputDecoration(
+                        labelText: 'GST Number (Optional for Society Invoice)'),
+                  ),
+                  const SizedBox(height: 18),
+                  FilledButton(
+                    onPressed: () {
+                      if (_name.text.trim().isEmpty ||
+                          _address.text.trim().isEmpty) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                              content: Text('Please complete required fields')),
+                        );
+                        return;
+                      }
+                      widget.onComplete();
+                    },
+                    child: const Text('Save & Search for Tankers →'),
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),
@@ -193,22 +219,102 @@ class _CustomerBookingPage extends StatefulWidget {
 class _CustomerBookingPageState extends State<_CustomerBookingPage> {
   int _liters = 10000;
   String _category = 'Potable / Drinking';
+  bool _today = true;
+  String _schedulePlan = '1 Month Plan';
+  DateTime _startDate = DateTime(2026, 12, 9);
+
+  String get _startDateLabel =>
+      '${_startDate.month.toString().padLeft(2, '0')}/${_startDate.day.toString().padLeft(2, '0')}/${_startDate.year}';
+
+  Future<void> _pickStartDate() async {
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: _startDate,
+      firstDate: DateTime.now().subtract(const Duration(days: 1)),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+    );
+    if (selected != null) setState(() => _startDate = selected);
+  }
+
+  void _openOrders() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const CustomerOrdersPage()),
+    );
+  }
+
+  void _openProfile() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const CustomerProfilePage()),
+    );
+  }
+
+  void _openNotifications() {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (_) => const Padding(
+        padding: EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Notifications',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            SizedBox(height: 12),
+            ListTile(
+              leading: Icon(Icons.local_shipping),
+              title: Text('Tanker is en route'),
+              subtitle: Text('Order #TG-9482 • ETA 15 mins'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.all(20),
+      child: Column(
         children: [
-          Text(
-            widget.phone == null
-                ? 'Welcome to TankerGo'
-                : 'Welcome, ${widget.phone}',
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+          Container(
+            padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+            color: Colors.white,
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('📍 Balaji Heritage, Lohegaon',
+                          style: TextStyle(
+                              fontSize: 12, fontWeight: FontWeight.w900)),
+                      Text('Pune 411047 • Gate No. 2',
+                          style: TextStyle(
+                              fontSize: 10, color: Colors.grey)),
+                    ],
+                  ),
+                ),
+                TextButton(
+                  onPressed: _openOrders,
+                  child: const Text('📦 My Orders'),
+                ),
+                IconButton(
+                  tooltip: 'Profile',
+                  onPressed: _openProfile,
+                  icon: const Icon(Icons.person_outline),
+                ),
+                IconButton(
+                  tooltip: 'Notifications',
+                  onPressed: _openNotifications,
+                  icon: const Icon(Icons.notifications_none),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 8),
-          const Text('Balaji Heritage, Lohegaon • 411047'),
-          const SizedBox(height: 24),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -219,6 +325,160 @@ class _CustomerBookingPageState extends State<_CustomerBookingPage> {
                     'Book a tanker',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
                   ),
+                  const SizedBox(height: 12),
+                  SegmentedButton<bool>(
+                    segments: const [
+                      ButtonSegment(value: true, label: Text('⏱️ For Today')),
+                      ButtonSegment(value: false, label: Text('📅 Schedule')),
+                    ],
+                    selected: {_today},
+                    onSelectionChanged: (values) =>
+                        setState(() => _today = values.first),
+                  ),
+                  if (!_today) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEEF2FF),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: const Color(0xFFC7D2FE)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Row(
+                            children: [
+                              Expanded(
+                                child: Text('▣ Schedule & Subscription Plan',
+                                    style:
+                                        TextStyle(fontWeight: FontWeight.w900)),
+                              ),
+                              Text('Flexible Plans',
+                                  style: TextStyle(
+                                      color: Colors.blue,
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 10)),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              for (final plan in [
+                                'Single Date',
+                                '15 Days Plan',
+                                '1 Month Plan'
+                              ])
+                                Expanded(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 2),
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(12),
+                                      onTap: () =>
+                                          setState(() => _schedulePlan = plan),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            vertical: 8),
+                                        alignment: Alignment.center,
+                                        decoration: BoxDecoration(
+                                          color: _schedulePlan == plan
+                                              ? const Color(0xFF2563EB)
+                                              : Colors.white,
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                        ),
+                                        child: Text(
+                                          plan,
+                                          style: TextStyle(
+                                            color: _schedulePlan == plan
+                                                ? Colors.white
+                                                : const Color(0xFF334155),
+                                            fontWeight: FontWeight.w900,
+                                            fontSize: 11,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Expanded(
+                                child: Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    onTap: _pickStartDate,
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: IgnorePointer(
+                                      child: InputDecorator(
+                                        decoration: const InputDecoration(
+                                          isDense: true,
+                                          labelText: 'Start Date',
+                                          suffixIcon:
+                                              Icon(Icons.calendar_month),
+                                        ),
+                                        child: Text(_startDateLabel,
+                                            style: const TextStyle(
+                                                fontWeight: FontWeight.w700)),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              const Expanded(
+                                child: TextField(
+                                  decoration: InputDecoration(
+                                      isDense: true,
+                                      labelText: 'Daily Time Slot',
+                                      hintText: '07:00 AM - 09:00 AM'),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            '▣ Daily auto-dispatch • Pause or skip any day up to 2 hrs prior.',
+                            style: TextStyle(
+                                fontSize: 10,
+                                color: Color(0xFF0369A1),
+                                fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF059669),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: const Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                      '🔥 3% Subscription Offer Applied',
+                                      style: TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 11)),
+                                ),
+                                Text('You Save ₹1,080',
+                                    style: TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 11)),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   const Text('Water type',
                       style: TextStyle(fontWeight: FontWeight.w700)),
@@ -242,19 +502,74 @@ class _CustomerBookingPageState extends State<_CustomerBookingPage> {
                   const Text('Tanker size',
                       style: TextStyle(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
+                  Row(
                     children: [5000, 10000, 20000].map((liters) {
                       final selected = liters == _liters;
-                      return ChoiceChip(
-                        selected: selected,
-                        label: Text('$liters L'),
-                        onSelected: (_) =>
-                            setState(() => _liters = liters),
+                      final fare =
+                          liters == 5000 ? 800 : liters == 10000 ? 1200 : 2100;
+                      final label =
+                          liters == 5000 ? 'Mini' : liters == 10000 ? 'Standard' : 'Jumbo';
+                      return Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 3),
+                          child: InkWell(
+                            onTap: () => setState(() => _liters = liters),
+                            child: Container(
+                              height: 82,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: selected
+                                    ? const Color(0xFFEFF6FF)
+                                    : const Color(0xFFF8FAFC),
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: selected
+                                      ? const Color(0xFF2563EB)
+                                      : const Color(0xFFE2E8F0),
+                                  width: selected ? 2 : 1,
+                                ),
+                              ),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text('$liters L',
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.w900)),
+                                  Text(label,
+                                      style: const TextStyle(fontSize: 10)),
+                                  Text('₹$fare',
+                                      style: const TextStyle(
+                                          color: Color(0xFF2563EB),
+                                          fontWeight: FontWeight.w900)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
                       );
                     }).toList(),
                   ),
                   const SizedBox(height: 16),
+                  if (!_today)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      child: Text(
+                        _schedulePlan == '15 Days Plan'
+                            ? '1/day × 15d = 15 Tankers (incl. 10% Tax & 3% offer)'
+                            : _schedulePlan == '1 Month Plan'
+                                ? '1/day × 30d = 30 Tankers (incl. 10% Tax & 3% offer)'
+                                : '1 × $_liters L • selected date',
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w800, fontSize: 11),
+                      ),
+                    ),
+                  const SizedBox(height: 12),
                   Text('Estimated fare: ₹${_liters == 5000
                       ? 800
                       : _liters == 10000
@@ -273,10 +588,15 @@ class _CustomerBookingPageState extends State<_CustomerBookingPage> {
                         ),
                       );
                     },
-                    child: const Text('Find tankers'),
+                    child: Text(_today
+                        ? 'Find Tankers • 1 × $_liters L (₹${_liters == 5000 ? 800 : _liters == 10000 ? 1200 : 2100}) →'
+                        : 'Schedule • 1 × $_liters L (₹${_liters == 5000 ? 800 : _liters == 10000 ? 1320 : 2310}) →'),
                   ),
                 ],
               ),
+            ),
+          ),
+              ],
             ),
           ),
         ],
@@ -297,6 +617,290 @@ class FindTankersPage extends StatefulWidget {
 
   @override
   State<FindTankersPage> createState() => _FindTankersPageState();
+}
+
+class CustomerProfilePage extends StatelessWidget {
+  const CustomerProfilePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final items = [
+      ('Order History', 'View past bookings, invoices, and reorder'),
+      ('Favorite Vendors', 'Om Sai, etc. saved for priority match'),
+      ('Saved Addresses', 'Balaji Heritage, office, etc.'),
+      ('Payment Methods', 'Saved UPI IDs, credit/debit cards'),
+      ('Refund Status', 'Track cancellations and guaranteed refunds'),
+      ('GST Details', 'Society/company invoice settings'),
+      ('Help & Support', 'Chat, raise issue, or call helpdesk'),
+      ('Language Preference', 'English'),
+      ('Terms & Privacy Policy', ''),
+    ];
+    return Scaffold(
+      appBar: AppBar(title: const Text('My Profile'), centerTitle: true),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF1F5F9),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFCBD5E1)),
+            ),
+            child: const Row(
+              children: [
+                CircleAvatar(radius: 28, child: Icon(Icons.person)),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Prem Wadkar',
+                          style: TextStyle(
+                              fontSize: 18, fontWeight: FontWeight.w900)),
+                      Text('+91 98765 43210'),
+                      Text('Account Type: Housing Society (Premises)',
+                          style: TextStyle(fontSize: 12)),
+                    ],
+                  ),
+                ),
+                Icon(Icons.check_circle, color: Colors.green),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          const Text('Order & Activity',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 8),
+          for (final item in items.take(3))
+            Card(
+              child: ListTile(
+                title: Text(item.$1,
+                    style: const TextStyle(fontWeight: FontWeight.w800)),
+                subtitle: Text(item.$2),
+                trailing: const Icon(Icons.chevron_right),
+              ),
+            ),
+          const SizedBox(height: 8),
+          const Text('Payments & Billing',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 8),
+          for (final item in items.skip(3).take(3))
+            Card(
+              child: ListTile(
+                title: Text(item.$1,
+                    style: const TextStyle(fontWeight: FontWeight.w800)),
+                subtitle: Text(item.$2),
+                trailing: const Icon(Icons.chevron_right),
+              ),
+            ),
+          const SizedBox(height: 8),
+          const Text('App Settings & Help',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 8),
+          for (final item in items.skip(6))
+            Card(
+              child: ListTile(
+                title: Text(item.$1,
+                    style: const TextStyle(fontWeight: FontWeight.w800)),
+                subtitle: item.$2.isEmpty ? null : Text(item.$2),
+                trailing: item.$1 == 'Language Preference'
+                    ? const Text('English',
+                        style: TextStyle(
+                            color: Colors.blue, fontWeight: FontWeight.w800))
+                    : const Icon(Icons.chevron_right),
+              ),
+            ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFFDC2626),
+                side: const BorderSide(color: Color(0xFFFCA5A5)),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+              ),
+              onPressed: () async {
+                final confirmed = await showDialog<bool>(
+                      context: context,
+                      builder: (dialogContext) => AlertDialog(
+                        title: const Text('Logout'),
+                        content:
+                            const Text('Are you sure you want to logout?'),
+                        actions: [
+                          TextButton(
+                            onPressed: () =>
+                                Navigator.pop(dialogContext, false),
+                            child: const Text('Cancel'),
+                          ),
+                          FilledButton(
+                            style: FilledButton.styleFrom(
+                                backgroundColor: const Color(0xFFDC2626)),
+                            onPressed: () =>
+                                Navigator.pop(dialogContext, true),
+                            child: const Text('Logout'),
+                          ),
+                        ],
+                      ),
+                    ) ??
+                    false;
+                if (!confirmed || !context.mounted) return;
+                if (SupabaseConfig.devBypassAuth) {
+                  DevAuthState.reset();
+                } else {
+                  await Supabase.instance.client.auth.signOut();
+                }
+                if (!context.mounted) return;
+                Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute(builder: (_) => const LoginPage()),
+                  (route) => false,
+                );
+              },
+              icon: const Icon(Icons.logout),
+              label: const Text('Logout',
+                  style: TextStyle(fontWeight: FontWeight.w900)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class CustomerOrdersPage extends StatelessWidget {
+  const CustomerOrdersPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('📦 My Orders & Subscriptions'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(12),
+        children: [
+          const Text('● CURRENT ACTIVE ORDER',
+              style:
+                  TextStyle(color: Colors.green, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 8),
+          Card(
+            color: const Color(0xFFECFDF5),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('Order #TG-9482',
+                          style: TextStyle(fontWeight: FontWeight.w900)),
+                      Chip(label: Text('En Route • 15 mins')),
+                    ],
+                  ),
+                  const Text('1 × 10,000 L Potable • ₹1,320'),
+                  const Text('Vendor: Om Sai Water Suppliers'),
+                  const SizedBox(height: 10),
+                  FilledButton(
+                    onPressed: () {},
+                    child: const Text('🚛 Track Live Tanker →'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          const Text('🔄 ACTIVE SUBSCRIPTION TRACKER',
+              style: TextStyle(
+                  color: Colors.indigo, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 8),
+          Card(
+            color: const Color(0xFFEEF2FF),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('30-Day Society Plan • #TG-SUB-104',
+                      style: TextStyle(fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 10),
+                  const Text('Start: 08 Dec 2026'),
+                  const Text('End: 01 Jan 2027'),
+                  const SizedBox(height: 10),
+                  const Text('Daily Quota: 3 Tankers / Carried: 0',
+                      style: TextStyle(fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 12),
+                  const Text('12/08/2026 (Today) • 3 Delivered • 1 Remaining',
+                      style: TextStyle(fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 8),
+                  _TripRow('Tanker #1', '07:15 AM', 'Photo Proof ✓'),
+                  _TripRow('Tanker #2', '07:45 AM', 'Photo Proof ✓'),
+                  _TripRow('Tanker #3', '05:00 PM', 'Remaining'),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          const Text('PREVIOUS ORDERS (REPEAT VENDOR)',
+              style: TextStyle(fontWeight: FontWeight.w900)),
+          const SizedBox(height: 8),
+          Card(
+            child: ListTile(
+              title: const Text('Om Sai Water Suppliers (Ram)',
+                  style: TextStyle(fontWeight: FontWeight.w900)),
+              subtitle: const Text('05 Dec 2026 • 1 × 10,000 L • ★4.9'),
+              trailing: FilledButton(
+                onPressed: () {},
+                child: const Text('Repeat'),
+              ),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              title: const Text('Shree Ganesh Water Supply',
+                  style: TextStyle(fontWeight: FontWeight.w900)),
+              subtitle: const Text('01 Dec 2026 • 2 × 10,000 L'),
+              trailing: FilledButton(
+                onPressed: () {},
+                child: const Text('Repeat'),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TripRow extends StatelessWidget {
+  const _TripRow(this.name, this.time, this.status);
+  final String name;
+  final String time;
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFCBD5E1)),
+      ),
+      child: Row(
+        children: [
+          Expanded(child: Text('$name • $time')),
+          Text(status,
+              style: const TextStyle(
+                  color: Colors.green, fontWeight: FontWeight.w800)),
+        ],
+      ),
+    );
+  }
 }
 
 class _FindTankersPageState extends State<FindTankersPage> {
